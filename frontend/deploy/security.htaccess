@@ -1,0 +1,32 @@
+# BEGIN NearBy security
+# Dipasang otomatis oleh .cpanel.yml ke public_html/.htaccess dan
+# public_html/api/.htaccess (sekali saja, dicek lewat baris BEGIN di atas).
+# Tidak memakai mod_rewrite, jadi tetap berlaku walau ditaruh di akhir file
+# dan tidak bentrok dengan aturan rewrite SPA / Laravel / cPanel.
+
+# Folder dan berkas tersembunyi (.git/, .env, .htaccess, .user.ini, ...)
+# tidak pernah disajikan. /.well-known/ dikecualikan: dipakai cPanel AutoSSL
+# untuk memperpanjang sertifikat HTTPS.
+<IfModule mod_alias.c>
+    RedirectMatch 404 "/\.(?!well-known(/|$))"
+</IfModule>
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "^\.">
+        Require all denied
+    </FilesMatch>
+
+    # Dump database, log, cadangan, dan berkas konfigurasi/proyek.
+    <FilesMatch "(\.(env|sql|sqlite|db|log|bak|backup|old|orig|save|swp|ini|sh|ya?ml|lock|map)|~)$">
+        Require all denied
+    </FilesMatch>
+    <FilesMatch "^(composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|vite\.config\.[jt]s|README\.md|DEPLOY\.md)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+# Jangan tampilkan daftar isi folder.
+<IfModule mod_autoindex.c>
+    IndexIgnore *
+</IfModule>
+# END NearBy security

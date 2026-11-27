@@ -39,10 +39,21 @@ final class UmkmCatalog
         'lng_max' => 117.15,
     ];
 
+    /** Words that only say "a kecamatan of Balikpapan" and carry no area. */
+    private const LOCATION_FILLER = [
+        'kecamatan', 'kec', 'wilayah', 'daerah', 'kawasan', 'area',
+        'balikpapan', 'bpp', 'bppn', 'blkpn',
+    ];
+
     /**
-     * Map any spelling of a kecamatan onto its canonical name:
-     * "barat", " Balikpapan  BARAT ", "Kec. Balikpapan Barat", "Bpp Barat"
-     * all become "Balikpapan Barat". Unknown text returns null.
+     * Map any spelling of a kecamatan onto its canonical name. Case, extra
+     * spaces, punctuation and word order do not matter:
+     *   "barat", "BARAT ", " Balikpapan  barat", "Kec. Balikpapan Barat",
+     *   "Bpp. Barat", "balikpapan-barat", "Kota Balikpapan Barat" -> "Balikpapan Barat"
+     *   "kota", "Kota Balikpapan", "Balikpapan Kota (Klandasan)"  -> "Balikpapan Kota"
+     * A direction word (utara/selatan/timur/barat/tengah) wins over "kota";
+     * two different directions, or no kecamatan word at all, return null.
+     * Mirrored in the frontend's `src/lib/geo.ts`.
      */
     public static function normalizeLocation(mixed $value): ?string
     {
@@ -50,19 +61,20 @@ final class UmkmCatalog
             return null;
         }
 
-        $text = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $value) ?? $value));
-        $text = preg_replace('/^(kecamatan|kec\.?)\s*/u', '', $text) ?? $text;
-        $text = preg_replace('/^(balikpapan|bpp|bppn)\s*/u', '', $text) ?? $text;
-        $text = trim($text);
-
+        $byWord = [];
         foreach (self::LOCATIONS as $location) {
-            $suffix = mb_strtolower(substr($location, strlen('Balikpapan ')));
-            if ($text === $suffix) {
-                return $location;
-            }
+            $byWord[mb_strtolower(substr($location, strlen('Balikpapan ')))] = $location;
         }
 
-        return null;
+        $words = preg_split('/[^\p{L}]+/u', mb_strtolower($value), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = array_diff($words, self::LOCATION_FILLER);
+
+        $directions = array_unique(array_filter($words, fn ($w) => $w !== 'kota' && isset($byWord[$w])));
+        if (count($directions) === 1) {
+            return $byWord[reset($directions)];
+        }
+
+        return $directions === [] && in_array('kota', $words, true) ? 'Balikpapan Kota' : null;
     }
 
     /** "Aktif", " AKTIF " -> "aktif"; unknown text returns null. */

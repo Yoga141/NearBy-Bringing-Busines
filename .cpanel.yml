@@ -25,6 +25,10 @@ deployment:
     # Hanya ditambahkan kalau aturannya belum ada, supaya aturan lain di
     # .htaccess server (mis. handler PHP dari cPanel) tidak tertimpa.
     - grep -q "RewriteRule ^ index.html" ${DEPLOYPATH}.htaccess 2>/dev/null || cat frontend/dist/.htaccess >> ${DEPLOYPATH}.htaccess
+    # Blokir .git/, .env, dotfile, dump .sql, log, dsb. (frontend/deploy/
+    # security.htaccess). Ditambahkan sekali ke .htaccess yang sudah ada,
+    # dicek lewat penanda BEGIN-nya; berlaku juga untuk subfolder (storage/).
+    - grep -q "BEGIN NearBy security" ${DEPLOYPATH}.htaccess 2>/dev/null || cat frontend/deploy/security.htaccess >> ${DEPLOYPATH}.htaccess
 
     # ---- Backend ----
     - export BACKENDPATH=/home/nearby/nearby-backend/
@@ -42,6 +46,10 @@ deployment:
     # `public/*` melewatkan .htaccess. Disalin hanya kalau belum ada, supaya
     # aturan rewrite yang sudah disesuaikan langsung di server tidak tertimpa.
     - test -f ${DEPLOYPATH}api/.htaccess || /bin/cp backend/public/.htaccess ${DEPLOYPATH}api/.htaccess
+    - grep -q "BEGIN NearBy security" ${DEPLOYPATH}api/.htaccess 2>/dev/null || cat frontend/deploy/security.htaccess >> ${DEPLOYPATH}api/.htaccess
+    # Source map tidak pernah dibuat (vite.config.ts), tapi buang sisa .map
+    # dari build lama yang mungkin masih tertinggal di server.
+    - find ${DEPLOYPATH}assets -name "*.map" -type f -delete 2>/dev/null || true
     # Buang cache route & config lama supaya endpoint baru langsung dikenali.
     # Cuma menghapus berkas cache, cepat dan tidak menyentuh database.
     - cd $BACKENDPATH && php artisan route:clear

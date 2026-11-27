@@ -1,0 +1,16 @@
+# Safety net for the whole repo; backend/ and frontend/ have their own lists.
+# Secrets live only in backend/.env on each machine/server, never in git.
+.env
+.env.backup
+.env.*.local
+*.local
+*.pem
+*.key
+*.sql.gz
+*.log
+.DS_Store
+Thumbs.db
+
+# frontend/.env and frontend/.env.production are public build settings
+# (VITE_API_URL) and are committed on purpose.
+!frontend/.env

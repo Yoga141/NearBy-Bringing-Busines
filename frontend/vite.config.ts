@@ -12,6 +12,26 @@ export default defineConfig({
       '@': path.resolve(__dirname, 'src'),
     },
   },
+  build: {
+    // Never ship source maps to production: they expose the full source tree
+    // (component names, store logic, API paths) to anyone opening DevTools.
+    sourcemap: false,
+    // Strip any console.* / debugger left in the code (ours or a library's)
+    // from the production bundle, and drop comments, so the browser console
+    // and DevTools show nothing about internals. Dev (`npm run dev`) is not
+    // affected: this is the build minifier (Oxc, Vite 8's default).
+    rolldownOptions: {
+      output: {
+        minify: {
+          compress: { dropConsole: true, dropDebugger: true },
+          mangle: true,
+          codegen: true,
+        },
+        // Only third-party licence banners survive; no code comments.
+        comments: { legal: true, annotation: false, jsdoc: false },
+      },
+    },
+  },
   server: {
     // Forward API calls to the local Laravel backend (`php artisan serve`,
     // default port 8000) during development. In production the built SPA

@@ -11,6 +11,12 @@ node_modules
 dist-ssr
 *.local
 
+# .env and .env.production are committed on purpose: they hold only public
+# build settings (VITE_API_URL). Every VITE_* value is baked into the bundle
+# and readable in the browser, so NEVER put a secret key in them - secrets
+# belong in backend/.env. Machine-specific overrides go in .env.local /
+# .env.*.local, which `*.local` above keeps out of git.
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -31,8 +31,10 @@ class UmkmController extends Controller
         }
 
         if (($loc = $request->query('location')) && $loc !== 'Semua') {
-            // "barat", "Balikpapan barat" and "Balikpapan Barat" are the same
-            // kecamatan; an unknown name matches nothing instead of erroring.
+            // "barat", "Kec. Balikpapan barat" and "Balikpapan Barat" are the
+            // same kecamatan. The column is an enum of the canonical names
+            // (every write path normalizes first), so one exact match is
+            // enough; an unknown name matches nothing instead of erroring.
             $query->where('location', UmkmCatalog::normalizeLocation($loc) ?? $loc);
         }
 

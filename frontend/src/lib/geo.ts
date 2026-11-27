@@ -16,20 +16,35 @@ export interface LatLng {
   lng: number
 }
 
+/** Words that only say "a kecamatan of Balikpapan" and carry no area. */
+const LOCATION_FILLER = new Set(['kecamatan', 'kec', 'wilayah', 'daerah', 'kawasan', 'area', 'balikpapan', 'bpp', 'bppn', 'blkpn'])
+
+/** Short kecamatan word -> canonical name ("barat" -> "Balikpapan Barat"). */
+const LOCATION_BY_WORD = new Map<string, LocationName>(
+  LOCATION_NAMES.map((name) => [name.toLowerCase().slice('balikpapan '.length), name]),
+)
+
 /**
- * Any spelling of a kecamatan -> its canonical name, or null.
- * "barat", " Balikpapan  BARAT ", "Kec. Balikpapan Barat" -> "Balikpapan Barat".
+ * Any spelling of a kecamatan -> its canonical name, or null. Case, extra
+ * spaces, punctuation and word order do not matter:
+ *   "barat", "BARAT ", " Balikpapan  barat", "Kec. Balikpapan Barat",
+ *   "Bpp. Barat", "balikpapan-barat", "Kota Balikpapan Barat" -> "Balikpapan Barat"
+ *   "kota", "Kota Balikpapan", "Balikpapan Kota (Klandasan)"  -> "Balikpapan Kota"
+ * A direction word (utara/selatan/timur/barat/tengah) wins over "kota";
+ * two different directions, or no kecamatan word at all, return null.
+ * Mirrors `UmkmCatalog::normalizeLocation()` in the backend.
  */
 export function normalizeLocation(value: unknown): LocationName | null {
   if (typeof value !== 'string') return null
-  const text = value
+  const words = value
     .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^(kecamatan|kec\.?)\s*/, '')
-    .replace(/^(balikpapan|bpp|bppn)\s*/, '')
-    .trim()
-  return LOCATION_NAMES.find((name) => name.toLowerCase().slice('balikpapan '.length) === text) ?? null
+    .split(/[^\p{L}]+/u)
+    .filter((w) => w && !LOCATION_FILLER.has(w))
+
+  const directions = new Set(words.filter((w) => w !== 'kota' && LOCATION_BY_WORD.has(w)))
+  if (directions.size === 1) return LOCATION_BY_WORD.get([...directions][0]!) ?? null
+  if (directions.size === 0 && words.includes('kota')) return 'Balikpapan Kota'
+  return null
 }
 
 export function isWithinBalikpapan({ lat, lng }: LatLng): boolean {
